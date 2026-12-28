@@ -5,20 +5,26 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Insets;
 import android.graphics.RectF;
+import android.os.Build;
+import android.view.DisplayCutout;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.animation.AnticipateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 
 import com.cocode.focora.AnimationStyle;
+import com.cocode.focora.FocoraController;
 import com.cocode.focora.FocoraStep;
 import com.cocode.focora.FocoraTheme;
 import com.cocode.focora.FocoraShape;
+import com.cocode.focora.TooltipPosition;
 import com.cocode.focora.utils.FocoraUtils;
 
 public class FocoraOverlayView extends FrameLayout {
@@ -34,22 +40,37 @@ public class FocoraOverlayView extends FrameLayout {
     private final FocoraTheme theme;
     private final int totalSteps;
     private final boolean dismissOnBackPress;
+    private final boolean dismissOnEscapeKey;
     private final Runnable onNext;
     private final Runnable onSkip;
+    private final FocoraController controller;
     private ValueAnimator currentAnimator;
     private ValueAnimator pulseAnimator;
     private float pulseFraction = 0f;
     private boolean dismissOnTapOutside = false;
     private boolean advanceOnTargetTap = false;
+    private boolean allowTargetTouch = true;
+    private boolean blockingCurrentTouchGesture = false;
     private FocoraStep currentStep;
 
-    public FocoraOverlayView(Context context, FocoraTheme theme, int totalSteps, boolean dismissOnBackPress, Runnable onNext, Runnable onSkip) {
+    public FocoraOverlayView(
+            Context context,
+            FocoraTheme theme,
+            int totalSteps,
+            boolean dismissOnBackPress,
+            boolean dismissOnEscapeKey,
+            Runnable onNext,
+            Runnable onSkip,
+            FocoraController controller
+    ) {
         super(context);
         this.theme = theme;
         this.totalSteps = totalSteps;
         this.dismissOnBackPress = dismissOnBackPress;
+        this.dismissOnEscapeKey = dismissOnEscapeKey;
         this.onNext = onNext;
         this.onSkip = onSkip;
+        this.controller = controller;
 
         setWillNotDraw(false);
         setClickable(true);
@@ -70,9 +91,12 @@ public class FocoraOverlayView extends FrameLayout {
     public void animateEntrance(FocoraStep step, int stepIndex, AnimationStyle style, Runnable onComplete) {
         isAnimating = true;
         this.currentStep = step;
-        setupTooltipViewForStep(step);
-        builtInTooltipView.setNextEnabled(false);
-        builtInTooltipView.updateStep(step.getTitle(), step.getDescription(), stepIndex, totalSteps, stepIndex == totalSteps - 1);
+        setupTooltipViewForStep(step, stepIndex);
+        boolean usingBuiltIn = (activeTooltipView == builtInTooltipView);
+        if (usingBuiltIn) {
+            builtInTooltipView.setNextEnabled(false);
+            builtInTooltipView.updateStep(step.getTitle(), step.getDescription(), stepIndex, totalSteps, stepIndex == totalSteps - 1);
+        }
 
         post(() -> {
             if (getWidth() <= 0) return;
@@ -87,7 +111,7 @@ public class FocoraOverlayView extends FrameLayout {
             positionTooltip(targetRect, targetRadius, true);
             runSpotlightAnimation(targetRect, targetRadius, getTargetBgAlpha(), style, () -> {
                 isAnimating = false;
-                builtInTooltipView.setNextEnabled(true);
+                if (usingBuiltIn) builtInTooltipView.setNextEnabled(true);
                 startPulseAnimation();
                 announceForAccessibility(step.getTitle() + ". " + step.getDescription());
                 if (onComplete != null) onComplete.run();
@@ -98,9 +122,12 @@ public class FocoraOverlayView extends FrameLayout {
     public void animateTransition(FocoraStep step, int stepIndex, AnimationStyle style, Runnable onComplete) {
         isAnimating = true;
         this.currentStep = step;
-        setupTooltipViewForStep(step);
-        builtInTooltipView.setNextEnabled(false);
-        builtInTooltipView.updateStep(step.getTitle(), step.getDescription(), stepIndex, totalSteps, stepIndex == totalSteps - 1);
+        setupTooltipViewForStep(step, stepIndex);
+        boolean usingBuiltIn = (activeTooltipView == builtInTooltipView);
+        if (usingBuiltIn) {
+            builtInTooltipView.setNextEnabled(false);
+            builtInTooltipView.updateStep(step.getTitle(), step.getDescription(), stepIndex, totalSteps, stepIndex == totalSteps - 1);
+        }
 
         post(() -> {
             if (getWidth() <= 0) return;
@@ -111,7 +138,7 @@ public class FocoraOverlayView extends FrameLayout {
             positionTooltip(targetRect, targetRadius, false);
             runSpotlightAnimation(targetRect, targetRadius, getTargetBgAlpha(), style, () -> {
                 isAnimating = false;
-                builtInTooltipView.setNextEnabled(true);
+                if (usingBuiltIn) builtInTooltipView.setNextEnabled(true);
                 startPulseAnimation();
                 announceForAccessibility(step.getTitle() + ". " + step.getDescription());
                 if (onComplete != null) onComplete.run();
@@ -150,6 +177,10 @@ public class FocoraOverlayView extends FrameLayout {
         this.advanceOnTargetTap = advance;
     }
 
+    public void setAllowTargetTouch(boolean allow) {
+        this.allowTargetTouch = allow;
+    }
+
     private void startPulseAnimation() {
         if (theme.isPulseRingsEnabled() && resolveMs(1200) > 0) {
             if (pulseAnimator != null) pulseAnimator.cancel();
@@ -165,19 +196,24 @@ public class FocoraOverlayView extends FrameLayout {
         }
     }
 
-    private void setupTooltipViewForStep(FocoraStep step) {
-        if (step.getCustomTooltipView() != null) {
-            if (activeTooltipView != step.getCustomTooltipView()) {
-                removeView(activeTooltipView);
-                activeTooltipView = step.getCustomTooltipView();
-                addView(activeTooltipView, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    private void setupTooltipViewForStep(FocoraStep step, int stepIndex) {
+        View desiredView = builtInTooltipView;
+        if (step.getTooltipViewFactory() != null) {
+            View created = step.getTooltipViewFactory().create(getContext(), step, stepIndex, totalSteps, controller);
+            if (created != null) {
+                desiredView = created;
             }
-        } else {
-            if (activeTooltipView != builtInTooltipView) {
-                removeView(activeTooltipView);
-                activeTooltipView = builtInTooltipView;
-                addView(activeTooltipView, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else if (step.getCustomTooltipView() != null) {
+            desiredView = step.getCustomTooltipView();
+        }
+
+        if (activeTooltipView != desiredView) {
+            removeView(activeTooltipView);
+            if (desiredView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) desiredView.getParent()).removeView(desiredView);
             }
+            activeTooltipView = desiredView;
+            addView(activeTooltipView, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
     }
 
@@ -207,7 +243,14 @@ public class FocoraOverlayView extends FrameLayout {
             );
         } else if (step.getTargetRect() != null) {
             RectF v = step.getTargetRect();
-            rect = new RectF(v.left - pad, v.top - pad, v.right + pad, v.bottom + pad);
+            float offsetX = step.isTargetInOverlaySpace() ? 0f : overlayLocation[0];
+            float offsetY = step.isTargetInOverlaySpace() ? 0f : overlayLocation[1];
+            rect = new RectF(
+                    v.left - offsetX - pad,
+                    v.top - offsetY - pad,
+                    v.right - offsetX + pad,
+                    v.bottom - offsetY + pad
+            );
         } else {
             rect = new RectF();
         }
@@ -234,32 +277,140 @@ public class FocoraOverlayView extends FrameLayout {
         return android.graphics.Color.alpha(theme.getOverlayColor());
     }
 
+    private int[] getSafeInsets() {
+        int left = 0, top = 0, right = 0, bottom = 0;
+        WindowInsets insets = getRootWindowInsets();
+        if (insets != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets combined = insets.getInsets(
+                        WindowInsets.Type.systemBars()
+                                | WindowInsets.Type.displayCutout()
+                                | WindowInsets.Type.ime()
+                );
+                left = combined.left;
+                top = combined.top;
+                right = combined.right;
+                bottom = combined.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft();
+                top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight();
+                bottom = insets.getSystemWindowInsetBottom();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    DisplayCutout cutout = insets.getDisplayCutout();
+                    if (cutout != null) {
+                        left = Math.max(left, cutout.getSafeInsetLeft());
+                        top = Math.max(top, cutout.getSafeInsetTop());
+                        right = Math.max(right, cutout.getSafeInsetRight());
+                        bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+                    }
+                }
+            }
+        }
+
+        int[] overlayLocation = new int[2];
+        getLocationInWindow(overlayLocation);
+        View rootView = getRootView();
+        int rootW = rootView != null && rootView.getWidth() > 0 ? rootView.getWidth() : getWidth();
+        int rootH = rootView != null && rootView.getHeight() > 0 ? rootView.getHeight() : getHeight();
+
+        int safeLeft = Math.max(0, left - overlayLocation[0]);
+        int safeTop = Math.max(0, top - overlayLocation[1]);
+        int safeRight = Math.max(0, right - (rootW - overlayLocation[0] - getWidth()));
+        int safeBottom = Math.max(0, bottom - (rootH - overlayLocation[1] - getHeight()));
+        return new int[]{safeLeft, safeTop, safeRight, safeBottom};
+    }
+
     private void positionTooltip(RectF spotlight, float radius, boolean isEntrance) {
-        activeTooltipView.measure(MeasureSpec.makeMeasureSpec(getWidth(), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(getHeight(), MeasureSpec.AT_MOST));
-        float tipH = activeTooltipView.getMeasuredHeight(), tipW = activeTooltipView.getMeasuredWidth();
+        int[] safeInsets = getSafeInsets();
         float margin = FocoraUtils.dpToPx(getContext(), 24);
         float arrowH = theme.isShowArrow() ? FocoraUtils.dpToPx(getContext(), theme.getArrowSizeDp()) : 0;
-        float screenH = getHeight(), screenW = getWidth();
+        float screenW = getWidth();
+        float screenH = getHeight();
 
+        float safeLeft = safeInsets[0] + margin;
+        float safeTop = safeInsets[1] + margin;
+        float safeRight = Math.max(safeLeft, screenW - safeInsets[2] - margin);
+        float safeBottom = Math.max(safeTop, screenH - safeInsets[3] - margin);
+
+        int maxAvailW = Math.max(0, (int) (safeRight - safeLeft));
+        int maxAvailH = Math.max(0, (int) (safeBottom - safeTop));
+        activeTooltipView.measure(
+                MeasureSpec.makeMeasureSpec(maxAvailW, MeasureSpec.AT_MOST),
+                MeasureSpec.makeMeasureSpec(maxAvailH, MeasureSpec.AT_MOST)
+        );
+        float tipH = activeTooltipView.getMeasuredHeight();
+        float tipW = activeTooltipView.getMeasuredWidth();
+
+        TooltipPosition preferred = (currentStep != null && currentStep.getTooltipPosition() != null)
+                ? currentStep.getTooltipPosition()
+                : TooltipPosition.AUTO;
+
+        boolean fitsBelow = spotlight.bottom + tipH + arrowH + margin <= safeBottom;
+        boolean fitsAbove = spotlight.top - tipH - arrowH - margin >= safeTop;
+        boolean fitsRight = spotlight.right + tipW + arrowH + margin <= safeRight;
+        boolean fitsLeft = spotlight.left - tipW - arrowH - margin >= safeLeft;
+
+        TooltipPosition resolved;
+        if (preferred == TooltipPosition.ABOVE && fitsAbove) {
+            resolved = TooltipPosition.ABOVE;
+        } else if (preferred == TooltipPosition.BELOW && fitsBelow) {
+            resolved = TooltipPosition.BELOW;
+        } else if (preferred == TooltipPosition.LEFT && fitsLeft) {
+            resolved = TooltipPosition.LEFT;
+        } else if (preferred == TooltipPosition.RIGHT && fitsRight) {
+            resolved = TooltipPosition.RIGHT;
+        } else if (fitsBelow) {
+            resolved = TooltipPosition.BELOW;
+        } else if (fitsAbove) {
+            resolved = TooltipPosition.ABOVE;
+        } else if (fitsRight) {
+            resolved = TooltipPosition.RIGHT;
+        } else if (fitsLeft) {
+            resolved = TooltipPosition.LEFT;
+        } else {
+            resolved = TooltipPosition.AUTO;
+        }
+
+        float targetX;
         float targetY;
         ArrowDrawable.Direction arrowDir;
-        if (spotlight.bottom + tipH + arrowH + margin < screenH) {
-            targetY = spotlight.bottom + arrowH + margin;
-            arrowDir = ArrowDrawable.Direction.UP;
-        } else if (spotlight.top - tipH - arrowH - margin > 0) {
-            targetY = spotlight.top - tipH - arrowH - margin;
-            arrowDir = ArrowDrawable.Direction.DOWN;
-        } else {
-            targetY = margin;
-            arrowDir = ArrowDrawable.Direction.DOWN;
+
+        switch (resolved) {
+            case BELOW:
+                targetX = spotlight.centerX() - tipW / 2f;
+                targetY = spotlight.bottom + arrowH + margin;
+                arrowDir = ArrowDrawable.Direction.UP;
+                break;
+            case ABOVE:
+                targetX = spotlight.centerX() - tipW / 2f;
+                targetY = spotlight.top - tipH - arrowH - margin;
+                arrowDir = ArrowDrawable.Direction.DOWN;
+                break;
+            case LEFT:
+                targetX = spotlight.left - tipW - arrowH - margin;
+                targetY = spotlight.centerY() - tipH / 2f;
+                arrowDir = ArrowDrawable.Direction.RIGHT;
+                break;
+            case RIGHT:
+                targetX = spotlight.right + arrowH + margin;
+                targetY = spotlight.centerY() - tipH / 2f;
+                arrowDir = ArrowDrawable.Direction.LEFT;
+                break;
+            case AUTO:
+            default:
+                targetX = spotlight.centerX() - tipW / 2f;
+                targetY = safeTop;
+                arrowDir = ArrowDrawable.Direction.DOWN;
+                break;
         }
+
+        targetX = Math.max(safeLeft, Math.min(targetX, Math.max(safeLeft, safeRight - tipW)));
+        targetY = Math.max(safeTop, Math.min(targetY, Math.max(safeTop, safeBottom - tipH)));
 
         if (activeTooltipView == builtInTooltipView && builtInTooltipView.getArrowView() != null && builtInTooltipView.getArrowView().getDrawable() instanceof ArrowDrawable) {
             ((ArrowDrawable) builtInTooltipView.getArrowView().getDrawable()).setDirection(arrowDir);
         }
-
-        float targetX = spotlight.centerX() - tipW / 2f;
-        targetX = Math.max(margin, Math.min(targetX, screenW - tipW - margin));
 
         boolean isRtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         if (isRtl && activeTooltipView == builtInTooltipView && builtInTooltipView.getArrowView() != null) {
@@ -278,6 +429,17 @@ public class FocoraOverlayView extends FrameLayout {
             activeTooltipView.animate().translationX(targetX).translationY(targetY)
                     .setDuration(resolveMs(400)).setInterpolator(new DecelerateInterpolator(1.5f)).start();
         }
+    }
+
+    private void repositionCurrentStep() {
+        if (currentStep == null || getWidth() <= 0 || getHeight() <= 0 || isAnimating) return;
+        RectF targetRect = calculateTargetRect(currentStep);
+        float targetRadius = calculateTargetRadius(currentStep, targetRect);
+        currentSpotlightRect.set(targetRect);
+        currentCornerRadius = targetRadius;
+        currentShape = currentStep.getShape();
+        invalidate();
+        positionTooltip(targetRect, targetRadius, false);
     }
 
     private void runSpotlightAnimation(RectF targetRect, float targetRadius, int targetAlpha, AnimationStyle style, Runnable onComplete) {
@@ -342,6 +504,13 @@ public class FocoraOverlayView extends FrameLayout {
     private float lerp(float a, float b, float t) { return a + (b - a) * t; }
     private long resolveMs(long def) { return FocoraUtils.resolveAnimDuration(getContext(), theme.isRespectReducedMotion(), def); }
 
+    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if ((w != oldw || h != oldh) && w > 0 && h > 0 && currentStep != null && !isAnimating) {
+            post(this::repositionCurrentStep);
+        }
+    }
+
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         float maxRadiusPx = FocoraUtils.dpToPx(getContext(), theme.getPulseRingMaxRadiusDp());
@@ -372,9 +541,17 @@ public class FocoraOverlayView extends FrameLayout {
                         post(this::requestNextStep);
                     }
                 }
-                return false;
+                blockingCurrentTouchGesture = !allowTargetTouch;
+                return !allowTargetTouch;
             }
+            blockingCurrentTouchGesture = false;
             if (dismissOnTapOutside) { onSkip.run(); return true; }
+            return true;
+        }
+        if (blockingCurrentTouchGesture) {
+            if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                blockingCurrentTouchGesture = false;
+            }
             return true;
         }
         return super.onTouchEvent(event);
@@ -383,6 +560,12 @@ public class FocoraOverlayView extends FrameLayout {
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (dismissOnBackPress && event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
             onSkip.run();
+            return true;
+        }
+        if (dismissOnEscapeKey && event.getKeyCode() == KeyEvent.KEYCODE_ESCAPE) {
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                onSkip.run();
+            }
             return true;
         }
         return super.dispatchKeyEvent(event);

@@ -85,8 +85,10 @@ Most feature discovery libraries give you a basic spotlight and a text box, or f
 - **Custom tooltip view** — replace the built-in tooltip with any `View` for a step
 - **One-time tutorial & Smart Resumption** — persist "seen" state automatically with a `tutorialKey`, and resume only at newly added steps
 - **Lifecycle-aware** — automatically removes itself if the Activity is destroyed via `Application.ActivityLifecycleCallbacks`
-- **Touch forwarding** — taps inside the spotlight reach the actual view underneath
-- **Back press handling** — configurable dismiss-on-back behavior
+- **Touch forwarding & blocking** — taps inside the spotlight reach the view underneath by default, or block clicks per-session / per-step with `allowTargetTouch(false)`
+- **Edge-to-Edge & WindowInsets aware** — clamps tooltips inside system bars, display cutouts, and IME insets on API 23–36, and aligns window-space `RectF` targets consistently with `View` targets
+- **Back & Escape key handling** — configurable dismiss on `KEYCODE_BACK` and hardware keyboard `KEYCODE_ESCAPE`
+- **Configuration change re-layout** — automatically recomputes spotlight and tooltip positions on rotation or multi-window resize
 - **Outside tap dismiss** — optional per-session and per-step
 - **Step indicators** — animated dot row or auto-incrementing text ("1 of 3") showing progress
 - **Skip button** — optional, fully labeled
@@ -132,7 +134,7 @@ dependencyResolutionManagement {
 
 ```gradle
 dependencies {
-    implementation 'com.github.cocodestudio:Focora:1.0.6'
+    implementation 'com.github.cocodestudio:Focora:1.1.0'
 }
 ```
 
@@ -296,6 +298,8 @@ FocoraTheme.defaultDark()
 | `tooltipCornerRadius(float)` | dp | `20f` | Tooltip card corner rounding |
 | `tooltipElevation(float)` | dp | `8f` | Card shadow elevation |
 | `tooltipMaxWidth(int)` | dp | `280` | Max width of the tooltip card. `0` = unlimited |
+| `tooltipBorder(int, float)` | color + dp | none | Optional border stroke drawn around the tooltip card |
+| `tooltipPadding(int, int)` | dp x2 | `20, 20` | Horizontal and vertical padding inside the tooltip card |
 | `titleTextAppearance(int)` | `@StyleRes` | none | Standard Android text appearance for the title |
 | `titleTextColor(int)` | `@ColorInt` | `#1A1A1A` | Title text color |
 | `titleTextSize(float)` | sp | `16f` | Title font size |
@@ -306,13 +310,22 @@ FocoraTheme.defaultDark()
 | `descTypeface(Typeface)` | Typeface | normal | Custom typeface for the description |
 | `buttonBackgroundColor(int)` | `@ColorInt` | `#6200EE` | Next/Finish button background |
 | `nextButtonTextAppearance(int)` | `@StyleRes` | none | Standard Android text appearance for Next/Finish button |
-| `buttonTextColor(int)` | `@ColorInt` | `#FFFFFF` | Next/Finish button text color |
+| `buttonTextColor(int)` | `@ColorInt` | `#FFFFFF` | Next/Finish button text color (applied after `TextAppearance` when explicitly set) |
+| `nextButtonTextSize(float)` | sp | `13f` | Next/Finish button font size (applied after `TextAppearance` when explicitly set) |
+| `buttonTextSize(float)` | sp | `13f` / `12f` | Convenience setter for both Next/Finish and Skip button font sizes |
+| `buttonPadding(int, int)` | dp x2 | `16, 8` | Horizontal and vertical padding for action buttons |
+| `buttonMinHeight(float)` | dp | `0f` | Minimum height for Next/Finish and Skip buttons (`0` = unset) |
 | `buttonCornerRadius(float)` | dp | `999f` | Button corner radius |
 | `nextButtonTypeface(Typeface)` | Typeface | bold | Custom typeface for the Next/Finish button |
 | `nextButtonLabel(String)` | String | `"Next"` | Label for the advance button |
 | `finishButtonLabel(String)` | String | `"Got it"` | Label on the last step |
 | `showSkipButton(boolean)` | boolean | `true` | Whether to show the Skip button |
 | `skipButtonTextAppearance(int)` | `@StyleRes` | none | Standard Android text appearance for the Skip button |
+| `skipButtonTextColor(int)` | `@ColorInt` | `descTextColor` | Skip button text color (applied after `TextAppearance` when explicitly set) |
+| `skipButtonTextSize(float)` | sp | `12f` | Skip button font size (applied after `TextAppearance` when explicitly set) |
+| `skipButtonBackgroundColor(int)` | `@ColorInt` | `0` | Optional background fill color for the Skip button |
+| `skipButtonBorder(int, float)` | color + dp | none | Optional border stroke drawn around the Skip button |
+| `skipButtonCornerRadius(float)` | dp | `999f` | Skip button corner radius (when background/border is set) |
 | `skipButtonTypeface(Typeface)` | Typeface | normal | Custom typeface for the Skip button |
 | `skipButtonLabel(String)` | String | `"Skip"` | Skip button text |
 | `showArrow(boolean)` | boolean | `true` | Whether to draw the pointer arrow |
@@ -786,22 +799,29 @@ new Focora.Builder(Activity activity)
 | `showNewStepsOnly(boolean)` | `Builder` | If true (default), returning users only see newly added steps. |
 | `resetOnStart(boolean)` | `Builder` | Clear the seen flag every time `start()` is called |
 | `dismissOnBackPress(boolean)` | `Builder` | Allow back press to dismiss. Default: `true` |
+| `dismissOnEscapeKey(boolean)` | `Builder` | Allow hardware keyboard `KEYCODE_ESCAPE` to dismiss. Default: `true` |
 | `dismissOnTapOutside(boolean)` | `Builder` | Tap outside spotlight to dismiss. Default: `false` |
 | `advanceOnTargetTap(boolean)` | `Builder` | Allow tapping the highlighted view to advance. Default: `false` |
+| `allowTargetTouch(boolean)` | `Builder` | Allow touches inside the spotlight to pass through to the target view. Default: `true` |
 | `startDelay(long)` | `Builder` | Delay in ms before the overlay appears |
 | `animationStyle(AnimationStyle)` | `Builder` | Global animation style for all steps |
 | `listener(FocoraListener)` | `Builder` | Register lifecycle callbacks |
 | `build()` | `Focora` | Build the configured instance |
 
-### `Focora` Instance Methods
+### `Focora` Instance & Static Methods
 
 | Method | Returns | Description |
 |--------|---------|-------------|
 | `start()` | `void` | Start the tutorial. Respects `tutorialKey` seen-guard. |
 | `next()` | `void` | Advance to the next step programmatically |
+| `previous()` | `void` | Go back to the previous step programmatically |
 | `goToStep(int)` | `void` | Jump to a specific step by zero-based index |
 | `dismiss()` | `void` | Dismiss and complete the tutorial programmatically |
-| `reset(Activity)` | `void` | Clear the "seen" flag for this tutorial's key |
+| `reset(Activity, String)` | `void` | Clear the "seen" flag for the given tutorial key (static) |
+| `reset(Context, String)` | `void` | Clear the "seen" flag using any `Context` (static) |
+| `markCompleted(Context, String, int)` | `void` | Mark a tutorial completed with the given seen step count (static) |
+| `hasCompleted(Context, String)` | `boolean` | Check whether a tutorial has been completed (static) |
+| `getSeenStepCount(Context, String)` | `int` | Get the highest seen step count saved for a tutorial key (static) |
 | `isRunning()` | `boolean` | Whether the overlay is currently visible |
 | `getStepCount()` | `int` | Total number of steps |
 | `getCurrentStepIndex()` | `int` | Zero-based current step index, or `-1` if not running |
@@ -830,9 +850,12 @@ new FocoraStep.Builder(float left, float top, float right, float bottom)
 | `cornerRadius(float)` | dp | `12f` | Used when shape is `ROUNDED_RECT` |
 | `dismissOnTapOutside(boolean)` | boolean | `false` | Per-step outside-tap dismiss |
 | `advanceOnTargetTap(boolean)` | boolean | `false` | Advance to next step when highlighted target is tapped |
+| `allowTargetTouch(boolean)` | boolean | inherits global | Per-step override for allowing touches through to the underlying target |
+| `targetInOverlaySpace(boolean)` | boolean | `false` | Set `true` if virtual `RectF`/coordinate targets are already relative to the overlay; default `false` expects window coordinates (like `View.getLocationInWindow` / Compose `boundsInWindow`) |
 | `onTargetClicked(Runnable)` | Runnable | `null` | Action callback when highlighted target is tapped |
 | `onShown(Runnable)` | Runnable | `null` | Fires when step is fully visible |
 | `customTooltipView(View)` | View | `null` | Replace built-in tooltip for this step |
+| `tooltipViewFactory(TooltipViewFactory)` | factory | `null` | Build a custom tooltip with a `FocoraController` (`next()`, `previous()`, `dismiss()`) |
 | `build()` | `FocoraStep` | — | Build the step |
 
 ---

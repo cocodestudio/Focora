@@ -2,6 +2,8 @@
 -keep class com.cocode.focora.FocoraStep { *; }
 -keep class com.cocode.focora.FocoraTheme { *; }
 -keep class com.cocode.focora.FocoraListener { *; }
+-keep interface com.cocode.focora.FocoraController { *; }
+-keep interface com.cocode.focora.TooltipViewFactory { *; }
 -keep enum com.cocode.focora.FocoraShape { *; }
 -keep enum com.cocode.focora.TooltipPosition { *; }
 -keep enum com.cocode.focora.AnimationStyle { *; }

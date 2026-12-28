@@ -31,11 +31,18 @@ class TooltipView extends LinearLayout {
         setClipToPadding(false);
         setClipChildren(false);
 
-        int pad = (int) FocoraUtils.dpToPx(context, 20);
+        int padH = (int) FocoraUtils.dpToPx(context, theme.getTooltipPaddingHorizontalDp());
+        int padV = (int) FocoraUtils.dpToPx(context, theme.getTooltipPaddingVerticalDp());
 
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(theme.getTooltipBackgroundColor());
         bg.setCornerRadius(FocoraUtils.dpToPx(context, theme.getTooltipCornerRadiusDp()));
+        if (theme.getTooltipBorderWidthDp() > 0f && theme.getTooltipBorderColor() != 0) {
+            bg.setStroke(
+                    Math.max(1, Math.round(FocoraUtils.dpToPx(context, theme.getTooltipBorderWidthDp()))),
+                    theme.getTooltipBorderColor()
+            );
+        }
         setBackground(bg);
 
         setElevation(FocoraUtils.dpToPx(context, theme.getTooltipElevationDp()));
@@ -51,7 +58,7 @@ class TooltipView extends LinearLayout {
 
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(VERTICAL);
-        content.setPadding(pad, pad, pad, pad);
+        content.setPadding(padH, padV, padH, padV);
         addView(content, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 
         titleView = new TextView(context);
@@ -124,29 +131,67 @@ class TooltipView extends LinearLayout {
         spacer.setVisibility(theme.isShowStepIndicator() ? GONE : VISIBLE);
         bottomRow.addView(spacer, new LayoutParams(0, 0, 1f));
 
+        int btnPadH = (int) FocoraUtils.dpToPx(context, theme.getButtonPaddingHorizontalDp());
+        int btnPadV = (int) FocoraUtils.dpToPx(context, theme.getButtonPaddingVerticalDp());
+        int btnMinHeightPx = theme.getButtonMinHeightDp() > 0f
+                ? (int) FocoraUtils.dpToPx(context, theme.getButtonMinHeightDp())
+                : 0;
+
         btnSkip = new TextView(context);
         btnSkip.setText(theme.getSkipButtonLabel());
+        btnSkip.setGravity(Gravity.CENTER);
         if (theme.getSkipButtonTextAppearanceRes() != 0) {
             btnSkip.setTextAppearance(context, theme.getSkipButtonTextAppearanceRes());
         } else {
             btnSkip.setTextColor(theme.getDescTextColor());
-            btnSkip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            btnSkip.setTextSize(TypedValue.COMPLEX_UNIT_SP, theme.getSkipButtonTextSizeSp());
+        }
+        if (theme.isSkipButtonTextColorSet()) {
+            btnSkip.setTextColor(theme.getSkipButtonTextColor());
+        }
+        if (theme.isSkipButtonTextSizeSet()) {
+            btnSkip.setTextSize(TypedValue.COMPLEX_UNIT_SP, theme.getSkipButtonTextSizeSp());
         }
         if (theme.getSkipButtonTypeface() != null) {
             btnSkip.setTypeface(theme.getSkipButtonTypeface());
         }
+        boolean hasSkipBorder = theme.getSkipButtonBorderWidthDp() > 0f && theme.getSkipButtonBorderColor() != 0;
+        if (theme.getSkipButtonBackgroundColor() != 0 || hasSkipBorder) {
+            GradientDrawable skipBg = new GradientDrawable();
+            skipBg.setColor(theme.getSkipButtonBackgroundColor());
+            skipBg.setCornerRadius(FocoraUtils.dpToPx(context, theme.getSkipButtonCornerRadiusDp()));
+            if (hasSkipBorder) {
+                skipBg.setStroke(
+                        Math.max(1, Math.round(FocoraUtils.dpToPx(context, theme.getSkipButtonBorderWidthDp()))),
+                        theme.getSkipButtonBorderColor()
+                );
+            }
+            btnSkip.setBackground(skipBg);
+        }
+        if (btnMinHeightPx > 0) {
+            btnSkip.setMinHeight(btnMinHeightPx);
+        }
         btnSkip.setVisibility(theme.isShowSkipButton() ? VISIBLE : GONE);
-        btnSkip.setPadding(pad / 2, pad / 2, pad / 2, pad / 2);
+        int skipPadH = Math.max(btnPadH / 2, (int) FocoraUtils.dpToPx(context, 10));
+        int skipPadV = Math.max(btnPadV, (int) FocoraUtils.dpToPx(context, 8));
+        btnSkip.setPadding(skipPadH, skipPadV, skipPadH, skipPadV);
         btnSkip.setOnClickListener(v -> onSkip.run());
         bottomRow.addView(btnSkip);
 
         btnNext = new TextView(context);
         btnNext.setText(theme.getNextButtonLabel());
+        btnNext.setGravity(Gravity.CENTER);
         if (theme.getNextButtonTextAppearanceRes() != 0) {
             btnNext.setTextAppearance(context, theme.getNextButtonTextAppearanceRes());
         } else {
             btnNext.setTextColor(theme.getButtonTextColor());
-            btnNext.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            btnNext.setTextSize(TypedValue.COMPLEX_UNIT_SP, theme.getNextButtonTextSizeSp());
+        }
+        if (theme.isButtonTextColorSet()) {
+            btnNext.setTextColor(theme.getButtonTextColor());
+        }
+        if (theme.isNextButtonTextSizeSet()) {
+            btnNext.setTextSize(TypedValue.COMPLEX_UNIT_SP, theme.getNextButtonTextSizeSp());
         }
         if (theme.getNextButtonTypeface() != null) {
             btnNext.setTypeface(theme.getNextButtonTypeface());
@@ -157,9 +202,10 @@ class TooltipView extends LinearLayout {
         btnBg.setColor(theme.getButtonBackgroundColor());
         btnBg.setCornerRadius(FocoraUtils.dpToPx(context, theme.getButtonCornerRadiusDp()));
         btnNext.setBackground(btnBg);
-        int btnPadH = (int) FocoraUtils.dpToPx(context, 16);
-        int btnPadV = (int) FocoraUtils.dpToPx(context, 8);
         btnNext.setPadding(btnPadH, btnPadV, btnPadH, btnPadV);
+        if (btnMinHeightPx > 0) {
+            btnNext.setMinHeight(btnMinHeightPx);
+        }
         btnNext.setOnClickListener(v -> onNext.run());
         LayoutParams btnNextParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         btnNextParams.leftMargin = (int) FocoraUtils.dpToPx(context, 8);

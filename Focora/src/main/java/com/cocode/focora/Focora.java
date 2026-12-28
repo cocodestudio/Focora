@@ -2,6 +2,7 @@ package com.cocode.focora;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
 import android.graphics.RectF;
 import android.os.Bundle;
 import android.os.Handler;
@@ -23,8 +24,10 @@ public final class Focora {
     private final String tutorialKey;
     private final boolean resetOnStart;
     private final boolean dismissOnBackPress;
+    private final boolean dismissOnEscapeKey;
     private final boolean dismissOnTapOutside;
     private final boolean advanceOnTargetTap;
+    private final boolean allowTargetTouch;
     private final long startDelayMs;
     private final FocoraListener listener;
     private final AnimationStyle globalAnimationStyle;
@@ -42,8 +45,10 @@ public final class Focora {
         this.tutorialKey = b.tutorialKey;
         this.resetOnStart = b.resetOnStart;
         this.dismissOnBackPress = b.dismissOnBackPress;
+        this.dismissOnEscapeKey = b.dismissOnEscapeKey;
         this.dismissOnTapOutside = b.dismissOnTapOutside;
         this.advanceOnTargetTap = b.advanceOnTargetTap;
+        this.allowTargetTouch = b.allowTargetTouch;
         this.startDelayMs = b.startDelayMs;
         this.listener = b.listener;
         this.globalAnimationStyle = b.globalAnimationStyle;
@@ -88,6 +93,12 @@ public final class Focora {
         overlayView.requestNextStep();
     }
 
+    public void previous() {
+        if (!isRunning || currentStepIndex <= 0) return;
+        currentStepIndex--;
+        showStep(currentStepIndex);
+    }
+
     public void goToStep(int index) {
         if (!isRunning || index < 0 || index >= steps.size()) return;
         currentStepIndex = index;
@@ -100,6 +111,23 @@ public final class Focora {
 
     public static void reset(Activity context, String tutorialKey) {
         FocoraPrefs.reset(context, tutorialKey);
+    }
+
+    public static void reset(Context context, String tutorialKey) {
+        FocoraPrefs.reset(context, tutorialKey);
+    }
+
+    public static void markCompleted(Context context, String tutorialKey, int stepCount) {
+        int currentSaved = FocoraPrefs.getSeenStepCount(context, tutorialKey);
+        FocoraPrefs.setSeenStepCount(context, tutorialKey, Math.max(currentSaved, stepCount));
+    }
+
+    public static boolean hasCompleted(Context context, String tutorialKey) {
+        return FocoraPrefs.hasCompleted(context, tutorialKey);
+    }
+
+    public static int getSeenStepCount(Context context, String tutorialKey) {
+        return FocoraPrefs.getSeenStepCount(context, tutorialKey);
     }
 
     public boolean isRunning() { return isRunning; }
@@ -153,15 +181,25 @@ public final class Focora {
         AnimationStyle anim = (step.getAnimationStyle() != AnimationStyle.EXPAND)
                 ? step.getAnimationStyle() : globalAnimationStyle;
 
+        boolean effectiveAllowTargetTouch = step.getAllowTargetTouch() != null
+                ? step.getAllowTargetTouch()
+                : allowTargetTouch;
+
         if (overlayView == null) {
+            FocoraController controller = new FocoraController() {
+                @Override public void next() { Focora.this.next(); }
+                @Override public void previous() { Focora.this.previous(); }
+                @Override public void dismiss() { Focora.this.dismiss(); }
+            };
             overlayView = new FocoraOverlayView(
-                    activity, theme, steps.size(), dismissOnBackPress,
-                    this::onNextTapped, this::onSkipTapped
+                    activity, theme, steps.size(), dismissOnBackPress, dismissOnEscapeKey,
+                    this::onNextTapped, this::onSkipTapped, controller
             );
             ViewGroup root = activity.findViewById(android.R.id.content);
             root.addView(overlayView);
             overlayView.setAdvanceOnTargetTap(step.isAdvanceOnTargetTap() || advanceOnTargetTap);
             overlayView.setDismissOnTapOutside(step.isDismissOnTapOutside() || dismissOnTapOutside);
+            overlayView.setAllowTargetTouch(effectiveAllowTargetTouch);
             overlayView.animateEntrance(step, index, anim, () -> {
                 if (listener != null) listener.onStepShown(index, step);
                 if (step.getOnStepShownAction() != null) step.getOnStepShownAction().run();
@@ -169,6 +207,7 @@ public final class Focora {
         } else {
             overlayView.setAdvanceOnTargetTap(step.isAdvanceOnTargetTap() || advanceOnTargetTap);
             overlayView.setDismissOnTapOutside(step.isDismissOnTapOutside() || dismissOnTapOutside);
+            overlayView.setAllowTargetTouch(effectiveAllowTargetTouch);
             overlayView.animateTransition(step, index, anim, () -> {
                 if (listener != null) listener.onStepShown(index, step);
                 if (step.getOnStepShownAction() != null) step.getOnStepShownAction().run();
@@ -241,8 +280,10 @@ public final class Focora {
         private String tutorialKey = null;
         private boolean resetOnStart = false;
         private boolean dismissOnBackPress = true;
+        private boolean dismissOnEscapeKey = true;
         private boolean dismissOnTapOutside = false;
         private boolean advanceOnTargetTap = false;
+        private boolean allowTargetTouch = true;
         private long startDelayMs = 0L;
         private FocoraListener listener = null;
         private AnimationStyle globalAnimationStyle = AnimationStyle.EXPAND;
@@ -273,8 +314,10 @@ public final class Focora {
         public Builder tutorialKey(String key) { this.tutorialKey = key; return this; }
         public Builder resetOnStart(boolean reset) { this.resetOnStart = reset; return this; }
         public Builder dismissOnBackPress(boolean dismiss) { this.dismissOnBackPress = dismiss; return this; }
+        public Builder dismissOnEscapeKey(boolean dismiss) { this.dismissOnEscapeKey = dismiss; return this; }
         public Builder dismissOnTapOutside(boolean dismiss) { this.dismissOnTapOutside = dismiss; return this; }
         public Builder advanceOnTargetTap(boolean advance) { this.advanceOnTargetTap = advance; return this; }
+        public Builder allowTargetTouch(boolean allow) { this.allowTargetTouch = allow; return this; }
         public Builder startDelay(long ms) { this.startDelayMs = ms; return this; }
         public Builder listener(FocoraListener listener) { this.listener = listener; return this; }
         public Builder animationStyle(AnimationStyle style) { this.globalAnimationStyle = style; return this; }

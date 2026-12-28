@@ -11,6 +11,10 @@ public final class FocoraTheme {
     private final float tooltipCornerRadiusDp;
     private final float tooltipElevationDp;
     private final int tooltipMaxWidthDp;
+    private final int tooltipBorderColor;
+    private final float tooltipBorderWidthDp;
+    private final int tooltipPaddingHorizontalDp;
+    private final int tooltipPaddingVerticalDp;
     private final int titleTextAppearanceRes;
     private final int titleTextColor;
     private final float titleTextSizeSp;
@@ -22,12 +26,26 @@ public final class FocoraTheme {
     private final int buttonBackgroundColor;
     private final int nextButtonTextAppearanceRes;
     private final int buttonTextColor;
+    private final boolean buttonTextColorSet;
+    private final float nextButtonTextSizeSp;
+    private final boolean nextButtonTextSizeSet;
+    private final int buttonPaddingHorizontalDp;
+    private final int buttonPaddingVerticalDp;
+    private final float buttonMinHeightDp;
     private final float buttonCornerRadiusDp;
     private final Typeface nextButtonTypeface;
     private final String nextButtonLabel;
     private final String finishButtonLabel;
     private final boolean showSkipButton;
     private final int skipButtonTextAppearanceRes;
+    private final int skipButtonTextColor;
+    private final boolean skipButtonTextColorSet;
+    private final float skipButtonTextSizeSp;
+    private final boolean skipButtonTextSizeSet;
+    private final int skipButtonBackgroundColor;
+    private final int skipButtonBorderColor;
+    private final float skipButtonBorderWidthDp;
+    private final float skipButtonCornerRadiusDp;
     private final Typeface skipButtonTypeface;
     private final String skipButtonLabel;
     private final boolean showArrow;
@@ -54,6 +72,10 @@ public final class FocoraTheme {
         this.tooltipCornerRadiusDp = b.tooltipCornerRadiusDp;
         this.tooltipElevationDp = b.tooltipElevationDp;
         this.tooltipMaxWidthDp = b.tooltipMaxWidthDp;
+        this.tooltipBorderColor = b.tooltipBorderColor;
+        this.tooltipBorderWidthDp = b.tooltipBorderWidthDp;
+        this.tooltipPaddingHorizontalDp = b.tooltipPaddingHorizontalDp;
+        this.tooltipPaddingVerticalDp = b.tooltipPaddingVerticalDp;
         this.titleTextAppearanceRes = b.titleTextAppearanceRes;
         this.titleTextColor = b.titleTextColor;
         this.titleTextSizeSp = b.titleTextSizeSp;
@@ -65,12 +87,26 @@ public final class FocoraTheme {
         this.buttonBackgroundColor = b.buttonBackgroundColor;
         this.nextButtonTextAppearanceRes = b.nextButtonTextAppearanceRes;
         this.buttonTextColor = b.buttonTextColor;
+        this.buttonTextColorSet = b.buttonTextColorSet;
+        this.nextButtonTextSizeSp = b.nextButtonTextSizeSp;
+        this.nextButtonTextSizeSet = b.nextButtonTextSizeSet;
+        this.buttonPaddingHorizontalDp = b.buttonPaddingHorizontalDp;
+        this.buttonPaddingVerticalDp = b.buttonPaddingVerticalDp;
+        this.buttonMinHeightDp = b.buttonMinHeightDp;
         this.buttonCornerRadiusDp = b.buttonCornerRadiusDp;
         this.nextButtonTypeface = b.nextButtonTypeface;
         this.nextButtonLabel = b.nextButtonLabel;
         this.finishButtonLabel = b.finishButtonLabel;
         this.showSkipButton = b.showSkipButton;
         this.skipButtonTextAppearanceRes = b.skipButtonTextAppearanceRes;
+        this.skipButtonTextColor = b.skipButtonTextColor;
+        this.skipButtonTextColorSet = b.skipButtonTextColorSet;
+        this.skipButtonTextSizeSp = b.skipButtonTextSizeSp;
+        this.skipButtonTextSizeSet = b.skipButtonTextSizeSet;
+        this.skipButtonBackgroundColor = b.skipButtonBackgroundColor;
+        this.skipButtonBorderColor = b.skipButtonBorderColor;
+        this.skipButtonBorderWidthDp = b.skipButtonBorderWidthDp;
+        this.skipButtonCornerRadiusDp = b.skipButtonCornerRadiusDp;
         this.skipButtonTypeface = b.skipButtonTypeface;
         this.skipButtonLabel = b.skipButtonLabel;
         this.showArrow = b.showArrow;
@@ -97,6 +133,10 @@ public final class FocoraTheme {
     public float getTooltipCornerRadiusDp() { return tooltipCornerRadiusDp; }
     public float getTooltipElevationDp() { return tooltipElevationDp; }
     public int getTooltipMaxWidthDp() { return tooltipMaxWidthDp; }
+    public int getTooltipBorderColor() { return tooltipBorderColor; }
+    public float getTooltipBorderWidthDp() { return tooltipBorderWidthDp; }
+    public int getTooltipPaddingHorizontalDp() { return tooltipPaddingHorizontalDp; }
+    public int getTooltipPaddingVerticalDp() { return tooltipPaddingVerticalDp; }
     public int getTitleTextAppearanceRes() { return titleTextAppearanceRes; }
     public int getTitleTextColor() { return titleTextColor; }
     public float getTitleTextSizeSp() { return titleTextSizeSp; }
@@ -108,12 +148,26 @@ public final class FocoraTheme {
     public int getButtonBackgroundColor() { return buttonBackgroundColor; }
     public int getNextButtonTextAppearanceRes() { return nextButtonTextAppearanceRes; }
     public int getButtonTextColor() { return buttonTextColor; }
+    public boolean isButtonTextColorSet() { return buttonTextColorSet; }
+    public float getNextButtonTextSizeSp() { return nextButtonTextSizeSp; }
+    public boolean isNextButtonTextSizeSet() { return nextButtonTextSizeSet; }
+    public int getButtonPaddingHorizontalDp() { return buttonPaddingHorizontalDp; }
+    public int getButtonPaddingVerticalDp() { return buttonPaddingVerticalDp; }
+    public float getButtonMinHeightDp() { return buttonMinHeightDp; }
     public float getButtonCornerRadiusDp() { return buttonCornerRadiusDp; }
     public Typeface getNextButtonTypeface() { return nextButtonTypeface; }
     public String getNextButtonLabel() { return nextButtonLabel; }
     public String getFinishButtonLabel() { return finishButtonLabel; }
     public boolean isShowSkipButton() { return showSkipButton; }
     public int getSkipButtonTextAppearanceRes() { return skipButtonTextAppearanceRes; }
+    public int getSkipButtonTextColor() { return skipButtonTextColor; }
+    public boolean isSkipButtonTextColorSet() { return skipButtonTextColorSet; }
+    public float getSkipButtonTextSizeSp() { return skipButtonTextSizeSp; }
+    public boolean isSkipButtonTextSizeSet() { return skipButtonTextSizeSet; }
+    public int getSkipButtonBackgroundColor() { return skipButtonBackgroundColor; }
+    public int getSkipButtonBorderColor() { return skipButtonBorderColor; }
+    public float getSkipButtonBorderWidthDp() { return skipButtonBorderWidthDp; }
+    public float getSkipButtonCornerRadiusDp() { return skipButtonCornerRadiusDp; }
     public Typeface getSkipButtonTypeface() { return skipButtonTypeface; }
     public String getSkipButtonLabel() { return skipButtonLabel; }
     public boolean isShowArrow() { return showArrow; }
@@ -152,6 +206,10 @@ public final class FocoraTheme {
         private float tooltipCornerRadiusDp = 20f;
         private float tooltipElevationDp = 8f;
         private int tooltipMaxWidthDp = 280;
+        private int tooltipBorderColor = 0;
+        private float tooltipBorderWidthDp = 0f;
+        private int tooltipPaddingHorizontalDp = 20;
+        private int tooltipPaddingVerticalDp = 20;
         private int titleTextAppearanceRes = 0;
         private int titleTextColor = 0xFF1A1A1A;
         private float titleTextSizeSp = 16f;
@@ -163,12 +221,26 @@ public final class FocoraTheme {
         private int buttonBackgroundColor = 0xFF6200EE;
         private int nextButtonTextAppearanceRes = 0;
         private int buttonTextColor = 0xFFFFFFFF;
+        private boolean buttonTextColorSet = false;
+        private float nextButtonTextSizeSp = 13f;
+        private boolean nextButtonTextSizeSet = false;
+        private int buttonPaddingHorizontalDp = 16;
+        private int buttonPaddingVerticalDp = 8;
+        private float buttonMinHeightDp = 0f;
         private float buttonCornerRadiusDp = 999f;
         private Typeface nextButtonTypeface = null;
         private String nextButtonLabel = "Next";
         private String finishButtonLabel = "Got it";
         private boolean showSkipButton = true;
         private int skipButtonTextAppearanceRes = 0;
+        private int skipButtonTextColor = 0;
+        private boolean skipButtonTextColorSet = false;
+        private float skipButtonTextSizeSp = 12f;
+        private boolean skipButtonTextSizeSet = false;
+        private int skipButtonBackgroundColor = 0;
+        private int skipButtonBorderColor = 0;
+        private float skipButtonBorderWidthDp = 0f;
+        private float skipButtonCornerRadiusDp = 999f;
         private Typeface skipButtonTypeface = null;
         private String skipButtonLabel = "Skip";
         private boolean showArrow = true;
@@ -193,6 +265,8 @@ public final class FocoraTheme {
         public Builder tooltipCornerRadius(float dp) { this.tooltipCornerRadiusDp = dp; return this; }
         public Builder tooltipElevation(float dp) { this.tooltipElevationDp = dp; return this; }
         public Builder tooltipMaxWidth(int dp) { this.tooltipMaxWidthDp = dp; return this; }
+        public Builder tooltipBorder(int color, float widthDp) { this.tooltipBorderColor = color; this.tooltipBorderWidthDp = widthDp; return this; }
+        public Builder tooltipPadding(int horizontalDp, int verticalDp) { this.tooltipPaddingHorizontalDp = horizontalDp; this.tooltipPaddingVerticalDp = verticalDp; return this; }
         public Builder titleTextAppearance(int resId) { this.titleTextAppearanceRes = resId; return this; }
         public Builder titleTextColor(int color) { this.titleTextColor = color; return this; }
         public Builder titleTextSize(float sp) { this.titleTextSizeSp = sp; return this; }
@@ -203,13 +277,28 @@ public final class FocoraTheme {
         public Builder descTypeface(Typeface typeface) { this.descTypeface = typeface; return this; }
         public Builder buttonBackgroundColor(int color) { this.buttonBackgroundColor = color; return this; }
         public Builder nextButtonTextAppearance(int resId) { this.nextButtonTextAppearanceRes = resId; return this; }
-        public Builder buttonTextColor(int color) { this.buttonTextColor = color; return this; }
+        public Builder buttonTextColor(int color) { this.buttonTextColor = color; this.buttonTextColorSet = true; return this; }
+        public Builder nextButtonTextSize(float sp) { this.nextButtonTextSizeSp = sp; this.nextButtonTextSizeSet = true; return this; }
+        public Builder skipButtonTextSize(float sp) { this.skipButtonTextSizeSp = sp; this.skipButtonTextSizeSet = true; return this; }
+        public Builder buttonTextSize(float sp) {
+            this.nextButtonTextSizeSp = sp;
+            this.nextButtonTextSizeSet = true;
+            this.skipButtonTextSizeSp = sp;
+            this.skipButtonTextSizeSet = true;
+            return this;
+        }
+        public Builder buttonPadding(int horizontalDp, int verticalDp) { this.buttonPaddingHorizontalDp = horizontalDp; this.buttonPaddingVerticalDp = verticalDp; return this; }
+        public Builder buttonMinHeight(float dp) { this.buttonMinHeightDp = dp; return this; }
         public Builder buttonCornerRadius(float dp) { this.buttonCornerRadiusDp = dp; return this; }
         public Builder nextButtonTypeface(Typeface typeface) { this.nextButtonTypeface = typeface; return this; }
         public Builder nextButtonLabel(String label) { this.nextButtonLabel = label; return this; }
         public Builder finishButtonLabel(String label) { this.finishButtonLabel = label; return this; }
         public Builder showSkipButton(boolean show) { this.showSkipButton = show; return this; }
         public Builder skipButtonTextAppearance(int resId) { this.skipButtonTextAppearanceRes = resId; return this; }
+        public Builder skipButtonTextColor(int color) { this.skipButtonTextColor = color; this.skipButtonTextColorSet = true; return this; }
+        public Builder skipButtonBackgroundColor(int color) { this.skipButtonBackgroundColor = color; return this; }
+        public Builder skipButtonBorder(int color, float widthDp) { this.skipButtonBorderColor = color; this.skipButtonBorderWidthDp = widthDp; return this; }
+        public Builder skipButtonCornerRadius(float dp) { this.skipButtonCornerRadiusDp = dp; return this; }
         public Builder skipButtonTypeface(Typeface typeface) { this.skipButtonTypeface = typeface; return this; }
         public Builder skipButtonLabel(String label) { this.skipButtonLabel = label; return this; }
         public Builder showArrow(boolean show) { this.showArrow = show; return this; }

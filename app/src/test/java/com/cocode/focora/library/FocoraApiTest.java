@@ -104,4 +104,67 @@ public class FocoraApiTest {
         assertEquals(5, AnimationStyle.values().length);
         assertEquals(2, StepIndicatorStyle.values().length);
     }
+
+    @Test
+    public void testStepAllowTargetTouchAndOverlaySpace() {
+        FocoraStep defaultStep = new FocoraStep.Builder(10f, 20f, 30f, 40f).build();
+        assertNull(defaultStep.getAllowTargetTouch());
+        assertFalse(defaultStep.isTargetInOverlaySpace());
+
+        FocoraStep blockedOverlayStep = new FocoraStep.Builder(10f, 20f, 30f, 40f)
+                .allowTargetTouch(false)
+                .targetInOverlaySpace(true)
+                .build();
+        assertEquals(Boolean.FALSE, blockedOverlayStep.getAllowTargetTouch());
+        assertTrue(blockedOverlayStep.isTargetInOverlaySpace());
+    }
+
+    @Test
+    public void testFocoraThemeExtendedStyling() {
+        FocoraTheme theme = new FocoraTheme.Builder()
+                .tooltipBorder(0xFF333333, 1.5f)
+                .tooltipPadding(24, 18)
+                .buttonTextColor(0xFF111111)
+                .nextButtonTextSize(15f)
+                .skipButtonTextSize(13f)
+                .buttonPadding(20, 10)
+                .buttonMinHeight(44f)
+                .skipButtonTextColor(0xFF555555)
+                .skipButtonBackgroundColor(0xFFEEEEEE)
+                .skipButtonBorder(0xFF999999, 1f)
+                .skipButtonCornerRadius(12f)
+                .build();
+
+        assertEquals(0xFF333333, theme.getTooltipBorderColor());
+        assertEquals(1.5f, theme.getTooltipBorderWidthDp(), 0.001f);
+        assertEquals(24, theme.getTooltipPaddingHorizontalDp());
+        assertEquals(18, theme.getTooltipPaddingVerticalDp());
+        assertTrue(theme.isButtonTextColorSet());
+        assertEquals(0xFF111111, theme.getButtonTextColor());
+        assertTrue(theme.isNextButtonTextSizeSet());
+        assertEquals(15f, theme.getNextButtonTextSizeSp(), 0.001f);
+        assertTrue(theme.isSkipButtonTextSizeSet());
+        assertEquals(13f, theme.getSkipButtonTextSizeSp(), 0.001f);
+        assertEquals(20, theme.getButtonPaddingHorizontalDp());
+        assertEquals(10, theme.getButtonPaddingVerticalDp());
+        assertEquals(44f, theme.getButtonMinHeightDp(), 0.001f);
+        assertTrue(theme.isSkipButtonTextColorSet());
+        assertEquals(0xFF555555, theme.getSkipButtonTextColor());
+        assertEquals(0xFFEEEEEE, theme.getSkipButtonBackgroundColor());
+        assertEquals(0xFF999999, theme.getSkipButtonBorderColor());
+        assertEquals(1f, theme.getSkipButtonBorderWidthDp(), 0.001f);
+        assertEquals(12f, theme.getSkipButtonCornerRadiusDp(), 0.001f);
+    }
+
+    @Test
+    public void testFocoraThemeConvenienceButtonTextSize() {
+        FocoraTheme theme = new FocoraTheme.Builder()
+                .buttonTextSize(14f)
+                .build();
+
+        assertTrue(theme.isNextButtonTextSizeSet());
+        assertTrue(theme.isSkipButtonTextSizeSet());
+        assertEquals(14f, theme.getNextButtonTextSizeSp(), 0.001f);
+        assertEquals(14f, theme.getSkipButtonTextSizeSp(), 0.001f);
+    }
 }
